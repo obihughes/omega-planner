@@ -59,6 +59,7 @@ Additional feature routes in `/app` include:
 - `app/study-tracker` — Study Planner (weekly view with day cards + tasks); sidebar **Others** group, `/study-tracker`, or Daily Log Study Tracker tab (also embeddable in Calendar weekly view)
 - `app/subjects` — Subjects page (subjects on the left, topics to cover with status + notes on the right); sidebar **Others** group or `/subjects`
 - `app/month-board` — Month board (month/week pickers, week goal + Mon–Sun rows); sidebar **Others** group or `/month-board`
+- App launch (`/`) — redirects to **Weekly Overview** (`/weekly-overview`); advanced planner week/month views remain at `/?view=weekly` and `/?view=monthly`
 - Daily Planner **Daily** view (`/class-schedule?showDailyTasks=true`) — ClassSchedule Daily Tasks mode; **Advanced** opens `/?view=monthly`
 - Daily Planner **Week** view (`/?view=weekly`) — sidebar **Daily Planner** group, under **Daily**. Class Schedule has no sidebar entry; use the **Classes | Daily Tasks** toggle on the Daily page
 - `app/weekly-overview` — Weekly Overview (monthly / weekly / daily goals); main sidebar nav. Legacy `/goal-hierarchy` redirects here.

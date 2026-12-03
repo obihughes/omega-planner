@@ -121,14 +121,23 @@ export const appHierarchy: AppMapNode[] = [
         id: 'dp-home',
         label: '/',
         kind: 'route',
-        description: 'Advanced DailyPlanner (sidebar Daily → Advanced, or /?view=monthly). Week: Daily Planner → Week or ?view=weekly. ?date=YYYY-MM-DD. Sidebar Daily is ClassSchedule Daily Tasks, not this route.',
+        description: 'Bare / redirects to /weekly-overview. Advanced DailyPlanner: ?view=monthly|weekly or ?date=YYYY-MM-DD (sidebar Daily → Advanced, or Daily Planner → Week). Sidebar Daily is ClassSchedule Daily Tasks, not this route.',
       },
       {
         id: 'dp-page-home',
         label: 'Home page',
         kind: 'page',
         path: 'app/page.tsx',
-        editHint: 'Lazy-loads DailyPlanner; syncs view from URL params. Used by Week nav and Daily Tasks → Advanced.',
+        editHint: 'Redirects to /weekly-overview when no ?view or ?date. Otherwise lazy-loads HomeDailyPlannerClient (DailyPlanner). Used by Week nav and Daily Tasks → Advanced.',
+        children: [
+          {
+            id: 'dp-page-home-client',
+            label: 'HomeDailyPlannerClient',
+            kind: 'page',
+            path: 'app/HomeDailyPlannerClient.tsx',
+            editHint: 'Client shell for /?view= and ?date=; lazy-loads DailyPlanner.',
+          },
+        ],
       },
       {
         id: 'dp-route-daily-planner',

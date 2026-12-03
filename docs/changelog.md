@@ -1,3 +1,9 @@
+## 2026-12-02
+
+- **Default launch: Weekly Overview** (2026-12-02)
+  - Visiting `/` with no query params now server-redirects to `/weekly-overview`. Advanced Daily Planner routes are unchanged: `/?view=weekly`, `/?view=monthly`, and `/?date=YYYY-MM-DD` still load `DailyPlanner` via `app/HomeDailyPlannerClient.tsx`.
+  - **Files affected**: `app/page.tsx`, `app/HomeDailyPlannerClient.tsx` (new), `lib/appHierarchy.ts`, `docs/structure.md`, `docs/README.md`, `README.md`, `docs/changelog.md`
+
 ## 2026-11-02
 
 - **Task cards: show time range** (2026-11-02)

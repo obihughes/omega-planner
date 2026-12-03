@@ -18,7 +18,7 @@ npm run dev
 npm run dev:clean
 ```
 
-3. Open [http://localhost:3000](http://localhost:3000) in your browser
+3. Open [http://localhost:5556](http://localhost:5556) in your browser (bare `/` lands on Weekly Overview)
 
 ## Memory Management
 
