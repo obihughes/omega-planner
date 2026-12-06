@@ -686,7 +686,7 @@ export const appHierarchy: AppMapNode[] = [
     id: 'month-board',
     label: 'Month Board',
     kind: 'area',
-    description: 'Sidebar Others group at /month-board. Month/week pickers with week goal + Mon–Sun day rows.',
+    description: 'Sidebar Others group at /month-board. Month/week pickers with week goal + Mon–Sun day rows. Calendar events, periods, and primary Weekly Overview goals show on their day (read-only).',
     children: [
       {
         id: 'mb-route',
@@ -704,7 +704,7 @@ export const appHierarchy: AppMapNode[] = [
         label: 'MonthBoard',
         kind: 'component',
         path: 'components/month-board/MonthBoard.tsx',
-        editHint: 'Month/week pickers + single-week view; week goal + Mon–Sun day rows, DnD notes.',
+        editHint: 'Month/week pickers + single-week view; week goal + Mon–Sun day rows, DnD notes. Calendar events/periods (useCalendarData, raw store) and primary goals (useWeeklyGoals) are read-only overlays, not stored in month board notes.',
       },
       {
         id: 'mb-storage',

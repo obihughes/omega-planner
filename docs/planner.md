@@ -153,13 +153,13 @@ The Class Schedule view (`/class-schedule`) provides a recurring weekly timetabl
 
 **Route:** `/month-board` (sidebar **Others** or direct URL).
 
-Multi-month outline scoped by **month** and **week**: pick a month (Jan–Dec of the current year), choose one of 4–5 weeks in that month, then plan with a week goal column and Mon–Sun day rows. This is **not** the Daily Planner Week view and **not** Calendar Weekly Overview—data is stored separately.
+Multi-month outline scoped by **month** and **week**: pick a month (Jan–Dec of the current year), choose one of 4–5 weeks in that month, then plan with a week goal column and Mon–Sun day rows. Month-board notes are stored separately. Each day row also shows a live, read-only overlay: main-calendar events and periods from `omega-calendar-data` (periods repeat on every day they cover), then Weekly Overview primary goals (`goalType: 'primary'`). Overlay chips are not copied into month-board storage and are not draggable. Calendar chips open `/calendar?view=monthly`. Primary-goal chips open `/weekly-overview`. Derived primary-goal calendar events are skipped here so they are not listed twice.
 
 - **Layout:** Three-panel horizontal layout on large screens: **month picker** (left), **week selector** (center, 4–5 weeks per month + Prev/Next), **main content** (right) showing one week at a time with week goal on the left and seven day rows (Mon–Sun) on the right.
 - **Month picker:** Vertical list of 12 months for the current calendar year; selecting a month jumps to the current week (if in that month) or the first week of the month.
 - **Week selector:** Lists weeks overlapping the selected month with date ranges; Prev/Next navigates within the month and crosses month boundaries.
 - **Week goal:** Freeform droppable notes with auto-height textareas.
-- **Day rows:** Vertical stack of seven rows (Mon–Sun); each row has weekday + date label and a note drop zone.
+- **Day rows:** Vertical stack of seven rows (Mon–Sun); each row has weekday + date label, that day's calendar events and periods, Weekly Overview primary goals (when any), and a note drop zone.
 - **Persistence:** `utils/monthBoardStorage.ts`, localStorage key `omega-planner-month-board-v1` (schema v2.0). Week data keyed by Monday `weekStartKey`. Legacy 12-week horizon format migrates on load.
 - **Implementation:** `components/month-board/MonthBoard.tsx`, `utils/monthBoardDates.ts` (`@dnd-kit/core`, grip-only drag activation).
 

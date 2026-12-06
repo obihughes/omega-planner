@@ -1,3 +1,13 @@
+## 2026-12-05
+
+- **Month board: main calendar events and periods** (2026-12-05)
+  - Each Mon–Sun row on `/month-board` now shows that day's events and any period that covers the day, read from `useCalendarData()` (`omega-calendar-data`). They are not written into month-board storage. Chips link to `/calendar?view=monthly`. Primary-goal events derived for the calendar are omitted so they stay only in the primary-goal chips.
+  - **Files affected**: `components/month-board/MonthBoard.tsx`, `lib/appHierarchy.ts`, `docs/planner.md`, `docs/components.md`, `docs/structure.md`, `docs/README.md`, `docs/changelog.md`
+
+- **Month board: Weekly Overview primary goals** (2026-12-05)
+  - Each Mon–Sun row on `/month-board` now shows that day's Weekly Overview goals marked primary. They are read live through `useWeeklyGoals` and are not written into `omega-planner-month-board-v1`, so dragging or deleting month-board notes cannot change them. A chip links to `/weekly-overview`.
+  - **Files affected**: `components/month-board/MonthBoard.tsx`, `lib/appHierarchy.ts`, `docs/planner.md`, `docs/components.md`, `docs/structure.md`, `docs/README.md`, `docs/changelog.md`
+
 ## 2026-12-02
 
 - **Default launch: Weekly Overview** (2026-12-02)

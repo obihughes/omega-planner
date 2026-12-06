@@ -14,10 +14,16 @@ import {
 } from '@dnd-kit/core';
 import { nanoid } from 'nanoid';
 import { format } from 'date-fns';
-import { ChevronLeft, ChevronRight, GripVertical, X } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, GripVertical, Target, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { getGoalColorScheme } from '@/components/weekly-goals/goalColors';
+import { useCalendarData } from '@/hooks/useCalendarData';
+import { useWeeklyGoals } from '@/hooks/useWeeklyGoals';
+import type { CalendarEvent, CalendarPeriod } from '@/types/calendar';
+import type { WeeklyGoal } from '@/types/goals';
 import type { MonthBoardNote, MonthBoardState, MonthNoteSource, MonthNoteTarget } from '@/types/monthBoard';
 import { DAYS_PER_WEEK } from '@/types/monthBoard';
 import {
@@ -34,7 +40,57 @@ import {
   getWeeksInMonth,
   getYearMonthKeys,
 } from '@/utils/monthBoardDates';
-import { addDaysToDateKey, dateFromDateKey, getTodayDateKey } from '@/utils/dateUtils';
+import { addDaysToDateKey, dateFromDateKey, getDateKey, getTodayDateKey } from '@/utils/dateUtils';
+import { getContrastColor } from '@/utils/colorUtils';
+
+type MonthBoardCalendarItem = {
+  kind: 'event' | 'period';
+  id: string;
+  title: string;
+  color: string;
+  detail?: string;
+};
+
+function calendarItemsForWeek(
+  dateKeys: string[],
+  events: CalendarEvent[],
+  periods: CalendarPeriod[]
+): Map<string, MonthBoardCalendarItem[]> {
+  const byDate = new Map<string, MonthBoardCalendarItem[]>();
+  for (const key of dateKeys) byDate.set(key, []);
+  if (dateKeys.length === 0) return byDate;
+
+  const weekStart = dateKeys[0];
+  const weekEnd = dateKeys[dateKeys.length - 1];
+
+  for (const event of events) {
+    if (event.readOnly || event.source === 'primary-goal') continue;
+    const title = event.title.trim();
+    if (!title) continue;
+    const key = event.dateKey || getDateKey(event.date);
+    const list = byDate.get(key);
+    if (!list) continue;
+    const detail = event.description?.trim() || event.notes?.trim();
+    list.push({ kind: 'event', id: event.id, title, color: event.color, detail });
+  }
+
+  for (const period of periods) {
+    const title = period.title.trim();
+    if (!title) continue;
+    const start = period.startDateKey || getDateKey(period.startDate);
+    const end = period.endDateKey || getDateKey(period.endDate);
+    const from = start <= end ? start : end;
+    const to = start <= end ? end : start;
+    if (to < weekStart || from > weekEnd) continue;
+    const detail = period.description?.trim() || period.notes?.trim();
+    for (const key of dateKeys) {
+      if (key < from || key > to) continue;
+      byDate.get(key)?.push({ kind: 'period', id: period.id, title, color: period.color, detail });
+    }
+  }
+
+  return byDate;
+}
 
 /** Week goal notes: grows vertically with content */
 function AutosizeTextarea({
@@ -189,6 +245,21 @@ function appendNote(draft: MonthBoardState, target: MonthNoteTarget, note: Month
 
 export function MonthBoard() {
   const [state, setState] = useState<MonthBoardState | null>(null);
+
+  const selectedWeekDateKeys = useMemo(() => {
+    if (!state) return [];
+    return Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) =>
+      addDaysToDateKey(state.selectedWeekStartKey, dayIndex)
+    );
+  }, [state?.selectedWeekStartKey]);
+
+  const { getGoalsForDate } = useWeeklyGoals(selectedWeekDateKeys);
+  const { data: calendarData } = useCalendarData();
+
+  const calendarByDate = useMemo(
+    () => calendarItemsForWeek(selectedWeekDateKeys, calendarData.events, calendarData.periods),
+    [selectedWeekDateKeys, calendarData.events, calendarData.periods]
+  );
 
   useEffect(() => {
     setState(MonthBoardStorage.load());
@@ -374,7 +445,7 @@ export function MonthBoard() {
           <h1 className="text-2xl font-semibold tracking-tight">Month board</h1>
           <p className="text-sm text-muted-foreground max-w-3xl">
             Pick a month and week, then plan with a week goal column and Mon–Sun day rows. Drag notes
-            between slots.
+            between slots. Calendar events, periods, and Weekly Overview primary goals appear on their day.
           </p>
         </header>
 
@@ -421,6 +492,9 @@ export function MonthBoard() {
                   const dateKey = addDaysToDateKey(weekStartKey, dayIndex);
                   const { dow, dom } = formatDayParts(dateKey);
                   const isToday = dateKey === getTodayDateKey();
+                  const primaryGoals = getGoalsForDate(dateKey).filter(
+                    (goal) => goal.goalType === 'primary' && goal.title.trim()
+                  );
                   return (
                     <DayRow
                       key={dateKey}
@@ -429,6 +503,8 @@ export function MonthBoard() {
                       dow={dow}
                       dom={dom}
                       isToday={isToday}
+                      calendarItems={calendarByDate.get(dateKey) ?? []}
+                      primaryGoals={primaryGoals}
                       notes={currentWeek.days[dayIndex] ?? []}
                       onDelete={(id) => deleteNote({ kind: 'day', weekStartKey, dayIndex }, id)}
                       onTextChange={(id, text) =>
@@ -620,6 +696,8 @@ function DayRow({
   dow,
   dom,
   isToday,
+  calendarItems,
+  primaryGoals,
   notes,
   onDelete,
   onTextChange,
@@ -630,6 +708,8 @@ function DayRow({
   dow: string;
   dom: string;
   isToday: boolean;
+  calendarItems: MonthBoardCalendarItem[];
+  primaryGoals: WeeklyGoal[];
   notes: MonthBoardNote[];
   onDelete: (id: string) => void;
   onTextChange: (id: string, text: string) => void;
@@ -665,6 +745,24 @@ function DayRow({
           isOver && 'ring-2 ring-primary/35'
         )}
       >
+        {calendarItems.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {calendarItems.map((item) => (
+              <li key={`${item.kind}-${item.id}`}>
+                <CalendarItemChip item={item} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {primaryGoals.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {primaryGoals.map((goal) => (
+              <li key={goal.id}>
+                <PrimaryGoalChip goal={goal} />
+              </li>
+            ))}
+          </ul>
+        )}
         {notes.length <= 1 ? (
           <SlotNoteEditor
             note={notes[0]}
@@ -686,6 +784,52 @@ function DayRow({
         )}
       </div>
     </div>
+  );
+}
+
+function CalendarItemChip({ item }: { item: MonthBoardCalendarItem }) {
+  const textColor = getContrastColor(item.color);
+  const kindLabel = item.kind === 'period' ? 'Calendar period' : 'Calendar event';
+  const label = item.detail
+    ? `${item.title}. ${item.detail}. Opens the calendar.`
+    : `${item.title}. Opens the calendar.`;
+  const Icon = item.kind === 'period' ? CalendarRange : CalendarDays;
+
+  return (
+    <Link
+      href="/calendar?view=monthly"
+      title={label}
+      aria-label={`${kindLabel}: ${item.title}`}
+      className="flex items-start gap-1.5 rounded-md border px-2 py-1.5 text-sm font-medium leading-snug transition-opacity hover:opacity-90"
+      style={{ backgroundColor: item.color, borderColor: item.color, color: textColor }}
+    >
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0 break-words">{item.title}</span>
+    </Link>
+  );
+}
+
+function PrimaryGoalChip({ goal }: { goal: WeeklyGoal }) {
+  const colorScheme = getGoalColorScheme(goal.color);
+  const label = goal.notes?.trim()
+    ? `${goal.title}. ${goal.notes.trim()}. Opens Weekly Overview.`
+    : `${goal.title}. Opens Weekly Overview.`;
+
+  return (
+    <Link
+      href="/weekly-overview"
+      title={label}
+      className={cn(
+        'flex items-start gap-1.5 rounded-md border-2 px-2 py-1.5 text-sm font-semibold leading-snug transition-shadow hover:shadow-sm',
+        colorScheme.bg,
+        colorScheme.border,
+        colorScheme.text,
+        goal.done && 'line-through opacity-50'
+      )}
+    >
+      <Target className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0 break-words">{goal.title}</span>
+    </Link>
   );
 }
 
