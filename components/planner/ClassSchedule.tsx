@@ -26,8 +26,6 @@ import {
   TIMELINE_SPLIT_HOUR_3,
   PIXELS_PER_HOUR,
   TIMELINE_COLUMN_HEIGHT,
-  TASK_BASE_TOP,
-  TASK_BASE_BOTTOM_PADDING,
   MIN_TASK_DURATION,
 } from "@/lib/constants";
 import {
@@ -46,6 +44,9 @@ import { ClassScheduleStorage } from "@/utils/classScheduleStorage";
 import { GraduationCap } from "lucide-react";
 
 type TimelinePeriod = "morning" | "afternoon" | "evening";
+
+/** Hour-label row (`h-6`). The task track fills the rest of TIMELINE_COLUMN_HEIGHT. */
+const PERIOD_HEADER_HEIGHT_PX = 24;
 
 interface ClassScheduleProps {
   /** When set (from /class-schedule?showDailyTasks=true), overrides the stored toggle. */
@@ -629,15 +630,14 @@ export default React.memo(function ClassSchedule({
     }
     const timelineHours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
     return (
-      <div className="flex h-6 sticky top-0 bg-card/95 backdrop-blur-sm border-b border-border/30 z-20">
+      <div className="flex h-6 w-full shrink-0 sticky top-0 bg-card/95 backdrop-blur-sm border-b border-border/30 z-20">
         {timelineHours.map((hour) => (
-          <div key={`timeline-hour-${hour}-${period}`} className="flex-none text-xs text-muted-foreground py-1 px-1 border-l border-border/20" style={{ width: `${PIXELS_PER_HOUR}px` }}>
-            <div className={`font-medium ${hour % 6 === 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+          <div key={`timeline-hour-${hour}-${period}`} className="flex-1 min-w-0 text-xs text-muted-foreground py-1 pl-0.5 border-l border-border/20 truncate">
+            <span className={`font-medium ${hour % 6 === 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
               {formatTime(hour)}
-            </div>
+            </span>
           </div>
         ))}
-        <div key={`timeline-end-marker-${period}`} className="flex-none border-l border-border/20" style={{ width: `1px` }}></div>
       </div>
     );
   }, []);
@@ -668,28 +668,23 @@ export default React.memo(function ClassSchedule({
       options?: { overlay?: boolean }
     ) => {
       const startHourVal = task.startHour ?? startHour;
-      const taskStartRelativeToSection = Math.max(0, startHourVal - startHour);
-      const taskEndRelativeToSection = Math.min(
-        endHour - startHour,
-        startHourVal + task.duration - startHour
-      );
-      const renderLeft = taskStartRelativeToSection * PIXELS_PER_HOUR;
-      const renderWidth =
-        (taskEndRelativeToSection - taskStartRelativeToSection) * PIXELS_PER_HOUR;
+      const periodHours = endHour - startHour;
+      const visibleStart = Math.max(startHourVal, startHour);
+      const visibleEnd = Math.min(startHourVal + task.duration, endHour);
+      const visibleDuration = visibleEnd - visibleStart;
 
-      if (renderWidth <= 0) return null;
+      if (visibleDuration <= 0 || periodHours <= 0) return null;
 
       const isOverlay = options?.overlay ?? false;
       const isDraggingPreview =
         !isOverlay && draggingTask?.task.id === task.id;
-      const cardHeight =
-        TIMELINE_COLUMN_HEIGHT - TASK_BASE_TOP - TASK_BASE_BOTTOM_PADDING;
+      const cardHeight = TIMELINE_COLUMN_HEIGHT - PERIOD_HEADER_HEIGHT_PX;
 
       const taskStyle: React.CSSProperties = {
-        left: `${renderLeft}px`,
-        width: `${renderWidth}px`,
-        top: `${TASK_BASE_TOP}px`,
-        height: `${cardHeight}px`,
+        left: `${((visibleStart - startHour) / periodHours) * 100}%`,
+        width: `${(visibleDuration / periodHours) * 100}%`,
+        top: 0,
+        height: "100%",
         zIndex: isOverlay ? 40 : 50,
         ...(isDraggingPreview
           ? { pointerEvents: "none" as const, opacity: 0.85 }
@@ -814,9 +809,14 @@ export default React.memo(function ClassSchedule({
     if (today.getDay() === dayMeta.dayOfWeek) {
       const currentHourFloat = currentTimeForMarker.getHours() + currentTimeForMarker.getMinutes() / 60;
       if (currentHourFloat >= startHour && currentHourFloat < endHour) {
-        const markerLeft = (currentHourFloat - startHour) * PIXELS_PER_HOUR;
+        const periodHours = endHour - startHour;
+        const markerLeft = ((currentHourFloat - startHour) / periodHours) * 100;
         currentTimeMarker = (
-          <div className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-50 pointer-events-none" style={{ left: `${markerLeft}px` }} title={`Current time: ${formatTime(currentHourFloat)}`}>
+          <div
+            className="absolute top-0 bottom-0 h-full w-0.5 bg-red-500 z-[120] pointer-events-none"
+            style={{ left: `${markerLeft}%` }}
+            title={`Current time: ${formatTime(currentHourFloat)}`}
+          >
             <div style={{ 
               position: 'absolute',
               top: '0px',
@@ -834,8 +834,9 @@ export default React.memo(function ClassSchedule({
 
     const handleTimelineDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
       const rect = e.currentTarget.getBoundingClientRect();
+      const periodHours = endHour - startHour;
       const clickXrelative = e.clientX - rect.left;
-      const hourInBlock = (clickXrelative / PIXELS_PER_HOUR);
+      const hourInBlock = rect.width > 0 ? (clickXrelative / rect.width) * periodHours : 0;
       const snappedNewStartHour = Math.round((startHour + hourInBlock) * 4) / 4;
 
       const newTask: Task = {
@@ -851,28 +852,29 @@ export default React.memo(function ClassSchedule({
       handleOpenEditModal(newTask, { isNew: true, isFromPool: false });
     };
 
-    const periodWidth = PIXELS_PER_HOUR * (endHour - startHour);
+    const periodHours = endHour - startHour;
+    const trackHeight = TIMELINE_COLUMN_HEIGHT - PERIOD_HEADER_HEIGHT_PX;
 
     return (
       <div
-        className="relative w-full flex flex-col"
+        className="relative w-full min-w-0 flex flex-col"
         style={{
-          minWidth: `${periodWidth}px`,
           height: `${TIMELINE_COLUMN_HEIGHT}px`,
         }}
+        data-timeline-drop
+        data-day-offset={dayMeta.dayOfWeek}
+        data-section-period={period}
       >
         {renderTimeline(period)}
         <div
-          className="relative flex-grow bg-background pt-6 overflow-visible cursor-pointer"
-          data-timeline-drop
-          data-day-offset={dayMeta.dayOfWeek}
-          data-section-period={period}
+          className="relative min-h-0 bg-background overflow-visible cursor-pointer"
+          style={{ height: `${trackHeight}px` }}
           data-testid={`timeline-area-${period}`}
           onDoubleClick={handleTimelineDoubleClick}
         >
           {currentTimeMarker}
-          {Array.from({ length: endHour - startHour }, (_, i) => (
-            <div key={`grid-${i}`} className={`absolute h-full ${i % 6 === 0 ? 'border-l border-border/30' : 'border-l border-border/10'}`} style={{ left: `${i * PIXELS_PER_HOUR}px`, top: '0', bottom: '0' }} />
+          {Array.from({ length: periodHours }, (_, i) => (
+            <div key={`grid-${i}`} className={`absolute h-full ${i % 6 === 0 ? 'border-l border-border/30' : 'border-l border-border/10'}`} style={{ left: `${(i / periodHours) * 100}%`, top: '0', bottom: '0' }} />
           ))}
           {showDailyTasks &&
             showClassOverlay &&
@@ -883,19 +885,17 @@ export default React.memo(function ClassSchedule({
               const visibleEnd = Math.min(classEnd, endHour);
               if (visibleEnd <= visibleStart) return null;
 
-              const overlayWidth = (visibleEnd - visibleStart) * PIXELS_PER_HOUR;
-              const overlayHeight =
-                TIMELINE_COLUMN_HEIGHT - TASK_BASE_TOP - TASK_BASE_BOTTOM_PADDING;
+              const overlayWidthPct = ((visibleEnd - visibleStart) / periodHours) * 100;
 
               return (
                 <div
                   key={`class-overlay-${classTask.id}`}
                   className="absolute pointer-events-none"
                   style={{
-                    left: `${(visibleStart - startHour) * PIXELS_PER_HOUR}px`,
-                    width: `${overlayWidth}px`,
-                    top: `${TASK_BASE_TOP}px`,
-                    height: `${overlayHeight}px`,
+                    left: `${((visibleStart - startHour) / periodHours) * 100}%`,
+                    width: `${overlayWidthPct}%`,
+                    top: 0,
+                    height: "100%",
                     zIndex: 20,
                   }}
                 >
@@ -904,8 +904,8 @@ export default React.memo(function ClassSchedule({
                     color={classTask.color ?? "bg-blue-500"}
                     startHour={classStart}
                     endHour={classEnd}
-                    width={overlayWidth}
-                    height={overlayHeight}
+                    width={overlayWidthPct}
+                    height={trackHeight}
                   />
                 </div>
               );
@@ -1044,14 +1044,10 @@ export default React.memo(function ClassSchedule({
               </div>
             </div>
             <div className="flex-1 min-h-0 overflow-hidden">
-              <div className="flex flex-col h-full overflow-y-auto" ref={dailyScrollRef}>
-                  <div className="flex justify-center p-4">
+              <div className="flex flex-col h-full min-w-0 overflow-y-auto overflow-x-hidden" ref={dailyScrollRef}>
+                  <div className="w-full min-w-0 p-4">
                     <div
-                      className="border border-border/20 rounded-b-lg overflow-hidden space-y-6"
-                      style={{
-                        width: `${(TIMELINE_SPLIT_HOUR_2 - TIMELINE_SPLIT_HOUR_1) * PIXELS_PER_HOUR}px`,
-                        minWidth: `${(TIMELINE_SPLIT_HOUR_2 - TIMELINE_SPLIT_HOUR_1) * PIXELS_PER_HOUR}px`,
-                      }}
+                      className="border border-border/20 rounded-b-lg w-full min-w-0 space-y-6"
                     >
                       {orderedDayIndices.map((dow) => {
                         const meta = weekMeta.find((m) => m.dayOfWeek === dow);
@@ -1071,13 +1067,9 @@ export default React.memo(function ClassSchedule({
                               }
                             }}
                             className={cn(
-                              "bg-card rounded-lg shadow-sm border overflow-hidden",
+                              "bg-card rounded-lg shadow-sm border overflow-hidden w-full min-w-0",
                               isToday ? "border-primary/50" : "border-border"
                             )}
-                            style={{
-                              width: `${(TIMELINE_SPLIT_HOUR_2 - TIMELINE_SPLIT_HOUR_1) * PIXELS_PER_HOUR}px`,
-                              minWidth: `${(TIMELINE_SPLIT_HOUR_2 - TIMELINE_SPLIT_HOUR_1) * PIXELS_PER_HOUR}px`,
-                            }}
                           >
                             <div className={cn(
                               "flex items-center justify-between px-4 py-2 border-b bg-card/95 backdrop-blur-sm",

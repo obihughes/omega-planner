@@ -211,7 +211,7 @@ DailyPlanner
 **Route**: `/class-schedule`
 
 **View:**
-- 7 vertically stacked day cards (Monday-first ordering), each rendering morning/afternoon/evening timeline segments at the same scale used by Daily Planner daily mode.
+- 7 vertically stacked day cards (Monday-first ordering), each rendering morning/afternoon/evening rows that fill the card width (six equal hours). The current-time line spans the full task track.
 - Supports vertical scrolling through all seven day cards.
 - Snaps to today's day card once per visit, after hydration and without animation (`useLayoutEffect` on `hydrated`, instant `scrollTop`). Applies to both Classes and Daily Tasks modes.
 - Preserves class CRUD flows (double-click add, card click edit, modal delete) and keeps recurring storage keyed by day-of-week.

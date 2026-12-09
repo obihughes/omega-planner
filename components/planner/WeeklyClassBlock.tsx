@@ -13,9 +13,9 @@ export interface WeeklyClassBlockProps {
   startHour: number;
   /** Full class end hour (decimal), used for the time label */
   endHour: number;
-  /** Rendered width in px (already clipped to the AM/PM row) */
+  /** Parent box width in px. The block itself fills that box (`h-full w-full`). */
   width: number;
-  /** Rendered height in px */
+  /** Parent box height in px. The block itself fills that box (`h-full w-full`). */
   height: number;
 }
 
@@ -29,13 +29,10 @@ export const WeeklyClassBlock: React.FC<WeeklyClassBlockProps> = ({
   color,
   startHour,
   endHour,
-  width,
-  height,
 }) => {
   return (
     <div
       className="relative h-full w-full rounded-md border border-dashed border-border/60 overflow-hidden pointer-events-none select-none"
-      style={{ width: `${width}px`, height: `${height}px` }}
       title={`Class: ${name} (${formatTime(startHour)} - ${formatTime(endHour)})`}
       aria-hidden="true"
     >

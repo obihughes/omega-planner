@@ -13,7 +13,7 @@ This directory contains documentation for the project. Below is an overview of t
 
 ## Feature Documentation
 - [Daily Planner](planner.md) - Comprehensive guide to the daily planner feature
-- **Month board** - `/month-board` (main sidebar, after Weekly Overview); month/week pickers with week goal + Mon–Sun rows; calendar events, periods, and primary Weekly Overview goals show on their day; see [planner.md](planner.md#month-board)
+- **Month board** - `/month-board` (main sidebar, after Weekly Overview); month/week pickers with week goal + Mon–Sun rows, plus an All week goals view for the selected month; calendar events, periods, and primary Weekly Overview goals show on their day; see [planner.md](planner.md#month-board)
 - **Weekly Overview** - default app entry (`/` redirects here); `/weekly-overview` (main sidebar); collapsible month + week goals; opens on the previous week; week tabs with week nav and Open Notes; 7×3 weekly goals grid (selected + next + two weeks ahead); see [planner.md](planner.md#weekly-overview-page)
 
 ## Quick Links

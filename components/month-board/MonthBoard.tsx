@@ -15,7 +15,7 @@ import {
 import { nanoid } from 'nanoid';
 import { format } from 'date-fns';
 import Link from 'next/link';
-import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, GripVertical, Target, X } from 'lucide-react';
+import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, GripVertical, Rows3, Target, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -174,6 +174,12 @@ function sameTarget(a: MonthNoteSource | MonthNoteTarget, b: MonthNoteTarget): b
   return false;
 }
 
+function formatMonthTitle(monthKey: string): string {
+  const [year, month] = monthKey.split('-').map(Number);
+  if (!year || !month) return monthKey;
+  return format(new Date(year, month - 1, 1), 'MMMM yyyy');
+}
+
 function formatWeekRangeLabel(mondayKey: string): string {
   const start = dateFromDateKey(mondayKey);
   const sundayKey = addDaysToDateKey(mondayKey, DAYS_PER_WEEK - 1);
@@ -245,6 +251,8 @@ function appendNote(draft: MonthBoardState, target: MonthNoteTarget, note: Month
 
 export function MonthBoard() {
   const [state, setState] = useState<MonthBoardState | null>(null);
+  /** View-only. Week goals stay in month-board storage either way. */
+  const [showAllWeekGoals, setShowAllWeekGoals] = useState(false);
 
   const selectedWeekDateKeys = useMemo(() => {
     if (!state) return [];
@@ -458,62 +466,114 @@ export function MonthBoard() {
             weeks={weeksInMonth}
             selectedWeekStartKey={state.selectedWeekStartKey}
             selectedWeekIndex={selectedWeekIndex}
+            showAllWeekGoals={showAllWeekGoals}
             onSelect={selectWeek}
             onPrevious={goPreviousWeek}
             onNext={goNextWeek}
+            onToggleAllWeekGoals={() => setShowAllWeekGoals((open) => !open)}
           />
 
           <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-muted">
-            <div className="shrink-0 border-b border-border px-4 py-3">
-              <span className="text-xs font-semibold uppercase tracking-wide text-primary">
-                Week {selectedWeekIndex >= 0 ? selectedWeekIndex + 1 : 1}
-              </span>
-              <span className="ml-2 text-sm font-medium tabular-nums text-foreground">{rangeLabel}</span>
-            </div>
-
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 md:flex-row md:items-stretch md:p-4">
-              <div className="md:w-[min(100%,330px)] shrink-0">
-                <p className="mb-1 text-xs font-medium text-muted-foreground">Week goal</p>
-                <WeekGoalPanel
-                  weekStartKey={weekStartKey}
-                  notes={currentWeek.weekNotes}
-                  onDelete={(id) => deleteNote({ kind: 'week', weekStartKey }, id)}
-                  onTextChange={(id, text) => updateNoteText({ kind: 'week', weekStartKey }, id, text)}
-                  onUpsertInline={(noteId, text) => upsertWeekInlineNote(weekStartKey, noteId, text)}
+            {showAllWeekGoals ? (
+              <>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+                  <div className="min-w-0">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      All week goals
+                    </span>
+                    <span className="ml-2 text-sm font-medium text-foreground">
+                      {formatMonthTitle(state.selectedMonthKey)}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => setShowAllWeekGoals(false)}
+                  >
+                    This week
+                  </Button>
+                </div>
+                <MonthGoalsOverview
+                  weeks={weeksInMonth}
+                  state={state}
+                  selectedWeekStartKey={state.selectedWeekStartKey}
+                  onOpenWeek={(weekStartKey) => {
+                    selectWeek(weekStartKey);
+                    setShowAllWeekGoals(false);
+                  }}
+                  onDelete={deleteNote}
+                  onTextChange={updateNoteText}
+                  onUpsertInline={upsertWeekInlineNote}
                 />
-              </div>
+              </>
+            ) : (
+              <>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+                  <div className="min-w-0">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      Week {selectedWeekIndex >= 0 ? selectedWeekIndex + 1 : 1}
+                    </span>
+                    <span className="ml-2 text-sm font-medium tabular-nums text-foreground">{rangeLabel}</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => setShowAllWeekGoals(true)}
+                  >
+                    <Rows3 className="mr-1.5 h-3.5 w-3.5" />
+                    All week goals
+                  </Button>
+                </div>
 
-              <div className="min-w-0 flex-1 space-y-2">
-                {Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => {
-                  const dateKey = addDaysToDateKey(weekStartKey, dayIndex);
-                  const { dow, dom } = formatDayParts(dateKey);
-                  const isToday = dateKey === getTodayDateKey();
-                  const primaryGoals = getGoalsForDate(dateKey).filter(
-                    (goal) => goal.goalType === 'primary' && goal.title.trim()
-                  );
-                  return (
-                    <DayRow
-                      key={dateKey}
+                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 md:flex-row md:items-stretch md:p-4">
+                  <div className="md:w-[min(100%,330px)] shrink-0">
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">Week goal</p>
+                    <WeekGoalPanel
                       weekStartKey={weekStartKey}
-                      dayIndex={dayIndex}
-                      dow={dow}
-                      dom={dom}
-                      isToday={isToday}
-                      calendarItems={calendarByDate.get(dateKey) ?? []}
-                      primaryGoals={primaryGoals}
-                      notes={currentWeek.days[dayIndex] ?? []}
-                      onDelete={(id) => deleteNote({ kind: 'day', weekStartKey, dayIndex }, id)}
-                      onTextChange={(id, text) =>
-                        updateNoteText({ kind: 'day', weekStartKey, dayIndex }, id, text)
-                      }
-                      onUpsertInline={(noteId, text) =>
-                        upsertDayInlineNote(weekStartKey, dayIndex, noteId, text)
-                      }
+                      notes={currentWeek.weekNotes}
+                      onDelete={(id) => deleteNote({ kind: 'week', weekStartKey }, id)}
+                      onTextChange={(id, text) => updateNoteText({ kind: 'week', weekStartKey }, id, text)}
+                      onUpsertInline={(noteId, text) => upsertWeekInlineNote(weekStartKey, noteId, text)}
                     />
-                  );
-                })}
-              </div>
-            </div>
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-2">
+                    {Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => {
+                      const dateKey = addDaysToDateKey(weekStartKey, dayIndex);
+                      const { dow, dom } = formatDayParts(dateKey);
+                      const isToday = dateKey === getTodayDateKey();
+                      const primaryGoals = getGoalsForDate(dateKey).filter(
+                        (goal) => goal.goalType === 'primary' && goal.title.trim()
+                      );
+                      return (
+                        <DayRow
+                          key={dateKey}
+                          weekStartKey={weekStartKey}
+                          dayIndex={dayIndex}
+                          dow={dow}
+                          dom={dom}
+                          isToday={isToday}
+                          calendarItems={calendarByDate.get(dateKey) ?? []}
+                          primaryGoals={primaryGoals}
+                          notes={currentWeek.days[dayIndex] ?? []}
+                          onDelete={(id) => deleteNote({ kind: 'day', weekStartKey, dayIndex }, id)}
+                          onTextChange={(id, text) =>
+                            updateNoteText({ kind: 'day', weekStartKey, dayIndex }, id, text)
+                          }
+                          onUpsertInline={(noteId, text) =>
+                            upsertDayInlineNote(weekStartKey, dayIndex, noteId, text)
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
           </main>
         </div>
       </div>
@@ -567,20 +627,35 @@ function WeekSelector({
   weeks,
   selectedWeekStartKey,
   selectedWeekIndex,
+  showAllWeekGoals,
   onSelect,
   onPrevious,
   onNext,
+  onToggleAllWeekGoals,
 }: {
   weeks: { weekIndex: number; weekStartKey: string }[];
   selectedWeekStartKey: string;
   selectedWeekIndex: number;
+  showAllWeekGoals: boolean;
   onSelect: (weekStartKey: string) => void;
   onPrevious: () => void;
   onNext: () => void;
+  onToggleAllWeekGoals: () => void;
 }) {
   return (
     <aside className="flex w-full shrink-0 flex-col gap-2 rounded-xl border border-border bg-muted p-3 lg:w-[160px] lg:max-w-[160px]">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Weeks</h2>
+      <Button
+        type="button"
+        variant={showAllWeekGoals ? 'default' : 'outline'}
+        size="sm"
+        className="w-full justify-start px-2"
+        onClick={onToggleAllWeekGoals}
+        aria-pressed={showAllWeekGoals}
+      >
+        <Rows3 className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+        All goals
+      </Button>
       <nav className="flex flex-col gap-1">
         {weeks.map(({ weekIndex, weekStartKey }) => {
           const isSelected = weekStartKey === selectedWeekStartKey;
@@ -634,15 +709,91 @@ function WeekSelector({
   );
 }
 
+function MonthGoalsOverview({
+  weeks,
+  state,
+  selectedWeekStartKey,
+  onOpenWeek,
+  onDelete,
+  onTextChange,
+  onUpsertInline,
+}: {
+  weeks: { weekIndex: number; weekStartKey: string }[];
+  state: MonthBoardState;
+  selectedWeekStartKey: string;
+  onOpenWeek: (weekStartKey: string) => void;
+  onDelete: (source: MonthNoteSource, noteId: string) => void;
+  onTextChange: (source: MonthNoteSource, noteId: string, text: string) => void;
+  onUpsertInline: (weekStartKey: string, noteId: string, text: string) => void;
+}) {
+  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  useEffect(() => {
+    cardRefs.current[selectedWeekStartKey]?.scrollIntoView({ block: 'nearest' });
+  }, [selectedWeekStartKey]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 md:p-4">
+      {weeks.map(({ weekIndex, weekStartKey }) => {
+        const notes = getWeekSlot(state, weekStartKey).weekNotes;
+        const isSelected = weekStartKey === selectedWeekStartKey;
+        const source: MonthNoteSource = { kind: 'week', weekStartKey };
+        return (
+          <section
+            key={weekStartKey}
+            ref={(node) => {
+              cardRefs.current[weekStartKey] = node;
+            }}
+            className={cn(
+              'rounded-lg border border-border bg-card/60 p-3',
+              isSelected && 'ring-1 ring-primary/40'
+            )}
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  Week {weekIndex + 1}
+                </span>
+                <span className="ml-2 text-sm font-medium tabular-nums text-foreground">
+                  {formatWeekRangeLabel(weekStartKey)}
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                onClick={() => onOpenWeek(weekStartKey)}
+              >
+                Open days
+              </Button>
+            </div>
+            <WeekGoalPanel
+              compact
+              weekStartKey={weekStartKey}
+              notes={notes}
+              onDelete={(id) => onDelete(source, id)}
+              onTextChange={(id, text) => onTextChange(source, id, text)}
+              onUpsertInline={(noteId, text) => onUpsertInline(weekStartKey, noteId, text)}
+            />
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 function WeekGoalPanel({
   weekStartKey,
   notes,
+  compact,
   onDelete,
   onTextChange,
   onUpsertInline,
 }: {
   weekStartKey: string;
   notes: MonthBoardNote[];
+  compact?: boolean;
   onDelete: (id: string) => void;
   onTextChange: (id: string, text: string) => void;
   onUpsertInline: (noteId: string, text: string) => void;
@@ -656,7 +807,8 @@ function WeekGoalPanel({
     <div
       ref={setNodeRef}
       className={cn(
-        'flex min-h-[180px] flex-col gap-2 rounded-lg border border-border bg-card p-2',
+        'flex flex-col gap-2 rounded-lg border border-border bg-card p-2',
+        compact ? 'min-h-[88px]' : 'min-h-[180px]',
         isOver && 'border-primary/60 bg-primary/5'
       )}
     >
@@ -665,6 +817,7 @@ function WeekGoalPanel({
           note={notes[0]}
           source={{ kind: 'week', weekStartKey }}
           variant="week"
+          compact={compact}
           autosizeText
           onEnsureNote={onUpsertInline}
           onTextChange={(id, text) => onTextChange(id, text)}
@@ -833,6 +986,7 @@ function SlotNoteEditor({
   note,
   source,
   variant = 'day',
+  compact,
   autosizeText,
   onEnsureNote,
   onTextChange,
@@ -841,6 +995,7 @@ function SlotNoteEditor({
   note?: MonthBoardNote;
   source: MonthNoteSource;
   variant?: 'day' | 'week';
+  compact?: boolean;
   autosizeText?: boolean;
   onEnsureNote: (noteId: string, text: string) => void;
   onTextChange: (id: string, text: string) => void;
@@ -884,7 +1039,7 @@ function SlotNoteEditor({
 
   const textareaClassName = cn(
     'flex-1 border-0 bg-transparent px-1 py-1.5 text-sm shadow-none focus-visible:ring-0',
-    isWeek ? 'min-h-[140px]' : 'min-h-[44px]',
+    isWeek ? (compact ? 'min-h-[72px]' : 'min-h-[140px]') : 'min-h-[44px]',
     !autosizeText && 'resize-y'
   );
 

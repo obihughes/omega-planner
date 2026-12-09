@@ -239,7 +239,7 @@ export const appHierarchy: AppMapNode[] = [
         label: 'ClassSchedule',
         kind: 'component',
         path: 'components/planner/ClassSchedule.tsx',
-        editHint: 'Weekly class grid. Sidebar Daily opens Daily Tasks mode; Advanced button opens DailyPlanner. Classes | Daily Tasks toggle syncs ?showDailyTasks=true. Daily Tasks mode draws classes as dulled read-only WeeklyClassBlock overlays with a Hide/Show Classes toggle (omega-planner-daily-show-classes). Task-card Copy uses copyTaskToPool (that day\'s unscheduled pool) with on-page confirmation.',
+        editHint: 'Weekly class grid. Each morning/afternoon/evening row fills the day card (six equal hours); the current-time line fills the task track. Sidebar Daily opens Daily Tasks mode; Advanced button opens DailyPlanner. Classes | Daily Tasks toggle syncs ?showDailyTasks=true. Daily Tasks mode draws classes as dulled read-only WeeklyClassBlock overlays with a Hide/Show Classes toggle (omega-planner-daily-show-classes). Task-card Copy uses copyTaskToPool (that day\'s unscheduled pool) with on-page confirmation.',
       },
       {
         id: 'dp-class-hook',
@@ -686,7 +686,7 @@ export const appHierarchy: AppMapNode[] = [
     id: 'month-board',
     label: 'Month Board',
     kind: 'area',
-    description: 'Main sidebar nav at /month-board (after Weekly Overview). Month/week pickers with week goal + Mon–Sun day rows. Calendar events, periods, and primary Weekly Overview goals show on their day (read-only).',
+    description: 'Main sidebar nav at /month-board (after Weekly Overview). Month/week pickers with week goal + Mon–Sun day rows, and an All week goals view for the selected month. Calendar events, periods, and primary Weekly Overview goals show on their day (read-only).',
     children: [
       {
         id: 'mb-route',
@@ -704,7 +704,7 @@ export const appHierarchy: AppMapNode[] = [
         label: 'MonthBoard',
         kind: 'component',
         path: 'components/month-board/MonthBoard.tsx',
-        editHint: 'Month/week pickers + single-week view; week goal + Mon–Sun day rows, DnD notes. Calendar events/periods (useCalendarData, raw store) and primary goals (useWeeklyGoals) are read-only overlays, not stored in month board notes.',
+        editHint: 'Month/week pickers + single-week view; All week goals stacks that month’s week goals (view state only). Week goal + Mon–Sun day rows, DnD notes. Calendar events/periods (useCalendarData, raw store) and primary goals (useWeeklyGoals) are read-only overlays, not stored in month board notes.',
       },
       {
         id: 'mb-storage',

@@ -129,8 +129,8 @@ The Class Schedule view (`/class-schedule`) provides a recurring weekly timetabl
 
 **Key Features:**
 - **7-Day Stack**: Timeline showing all 7 days stacked vertically, each split into 3 time periods (morning, afternoon, evening)
-  - Uses the same timeline scale as the Daily Planner daily view
-  - Uses a centered fixed-size timeline container so zoom does not distort block proportions
+  - Each morning / afternoon / evening row fills the day card. Hour labels, tasks, class overlays, and the current-time line use the same percentage of that width, so all six hours stay visible instead of a fixed `6 × 211px` strip clipping the end of the row
+  - The current-time line runs the full height of the task track under the hour labels
   - Vertically scrollable when all days do not fit on screen
   - Snaps to center the current day when the view opens (once per visit, after hydration, no animation)
 - **Add Classes**: Click "+ Add Class" button or double-click timeline to create new recurring classes
@@ -155,7 +155,7 @@ The Class Schedule view (`/class-schedule`) provides a recurring weekly timetabl
 
 Multi-month outline scoped by **month** and **week**: pick a month (Jan–Dec of the current year), choose one of 4–5 weeks in that month, then plan with a week goal column and Mon–Sun day rows. Month-board notes are stored separately. Each day row also shows a live, read-only overlay: main-calendar events and periods from `omega-calendar-data` (periods repeat on every day they cover), then Weekly Overview primary goals (`goalType: 'primary'`). Overlay chips are not copied into month-board storage and are not draggable. Calendar chips open `/calendar?view=monthly`. Primary-goal chips open `/weekly-overview`. Derived primary-goal calendar events are skipped here so they are not listed twice.
 
-- **Layout:** Three-panel horizontal layout on large screens: **month picker** (left), **week selector** (center, 4–5 weeks per month + Prev/Next), **main content** (right) showing one week at a time with week goal on the left and seven day rows (Mon–Sun) on the right.
+- **Layout:** Three-panel horizontal layout on large screens: **month picker** (left), **week selector** (center, 4–5 weeks per month + Prev/Next), **main content** (right) showing one week at a time with week goal on the left and seven day rows (Mon–Sun) on the right. **All week goals** (week-selector button, or the same control in the week header) replaces the day rows with every week in the selected month, each with its editable week goal. **Open days** or **This week** returns to that week's day rows. The toggle is view state only and is not stored.
 - **Month picker:** Vertical list of 12 months for the current calendar year; selecting a month jumps to the current week (if in that month) or the first week of the month.
 - **Week selector:** Lists weeks overlapping the selected month with date ranges; Prev/Next navigates within the month and crosses month boundaries.
 - **Week goal:** Freeform droppable notes with auto-height textareas.

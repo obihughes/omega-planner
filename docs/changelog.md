@@ -1,5 +1,14 @@
 ## 2026-12-09
 
+- **Daily time bar fits the row** (2026-12-09)
+  - Class Schedule / Daily (`/class-schedule`) no longer locks each day to `6 × 211px`. Morning, afternoon, and evening rows share the card width, so 10–11am, 4–5pm, and 10–11pm stay on screen. Hour labels, grid lines, tasks, class overlays, double-click, and drag/resize all use that same width.
+  - The red current-time line fills the task track under the hour labels. The old top padding on the track made that line shorter than the blocks.
+  - **Files affected**: `components/planner/ClassSchedule.tsx`, `components/planner/WeeklyClassBlock.tsx`, `components/planner/README.md`, `docs/planner.md`, `docs/changelog.md`
+
+- **Month board: all week goals** (2026-12-09)
+  - **All week goals** on `/month-board` lists every week in the selected month with its editable week goal. **Open days** or **This week** returns to that week's day rows. The toggle is not saved.
+  - **Files affected**: `components/month-board/MonthBoard.tsx`, `lib/appHierarchy.ts`, `docs/planner.md`, `docs/components.md`, `docs/structure.md`, `docs/README.md`, `docs/changelog.md`
+
 - **Month board: main nav and light contrast** (2026-12-09)
   - Month Board moved from sidebar **Others** into the main nav, after Weekly Overview and before Todo. Route stays `/month-board`.
   - Panels, the page canvas, and the sidebar use the darker muted surface. The title bar, day wells, week-goal slot, notes, selected week, and the active nav item use the lighter card surface, with full borders. The title bar is the page name only. Theme tokens are unchanged.
