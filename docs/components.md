@@ -17,7 +17,7 @@ Minimal standalone checklist: add tasks, toggle done, remove items, clear comple
 ## Month board
 
 ### MonthBoard (`components/month-board/MonthBoard.tsx`)
-**Page:** `app/month-board/page.tsx` (sidebar **Others** group)
+**Page:** `app/month-board/page.tsx` (main sidebar, after Weekly Overview)
 
 Single-week month planning with three panels: **month picker** (12 months of current year), **week selector** (4–5 weeks per month + Prev/Next), and **main content** (week goal column ~330px + Mon–Sun day rows). One week shown at a time. Week goal notes use `AutosizeTextarea`. Uses `@dnd-kit` with custom collision handling; note bodies use `onPointerDownCapture` stopPropagation. State persists via `MonthBoardStorage` (schema v2.0, weeks keyed by Monday date). Date helpers in `utils/monthBoardDates.ts`.
 - **Calendar overlay:** Each day row lists events and periods from `useCalendarData()` (`data`, the raw `omega-calendar-data` store). A period appears on every day from its start through its end. Chips use the item color and `getContrastColor`, are not part of month-board drag-and-drop, and link to `/calendar?view=monthly`. Events already marked as primary-goal overlays are skipped.

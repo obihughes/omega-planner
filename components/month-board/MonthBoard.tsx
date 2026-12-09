@@ -440,13 +440,9 @@ export function MonthBoard() {
 
   return (
     <DndContext sensors={sensors} collisionDetection={monthBoardCollision} onDragEnd={handleDragEnd}>
-      <div className="flex h-full min-h-0 flex-col gap-3 p-4 md:p-6">
-        <header className="shrink-0 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Month board</h1>
-          <p className="text-sm text-muted-foreground max-w-3xl">
-            Pick a month and week, then plan with a week goal column and Mon–Sun day rows. Drag notes
-            between slots. Calendar events, periods, and Weekly Overview primary goals appear on their day.
-          </p>
+      <div className="flex h-full min-h-0 flex-col gap-3 bg-muted p-4 md:p-6">
+        <header className="w-fit shrink-0 rounded-lg border border-border bg-card px-3 py-1.5">
+          <h1 className="text-lg font-semibold tracking-tight">Month board</h1>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden lg:flex-row">
@@ -467,8 +463,8 @@ export function MonthBoard() {
             onNext={goNextWeek}
           />
 
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/60 bg-card/40">
-            <div className="shrink-0 border-b border-border/40 px-4 py-3">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-muted">
+            <div className="shrink-0 border-b border-border px-4 py-3">
               <span className="text-xs font-semibold uppercase tracking-wide text-primary">
                 Week {selectedWeekIndex >= 0 ? selectedWeekIndex + 1 : 1}
               </span>
@@ -539,7 +535,7 @@ function MonthPicker({
   onSelect: (monthKey: string) => void;
 }) {
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-2 rounded-xl border border-border/60 bg-card/50 p-3 lg:w-[120px] lg:max-w-[120px]">
+    <aside className="flex w-full shrink-0 flex-col gap-2 rounded-xl border border-border bg-muted p-3 lg:w-[120px] lg:max-w-[120px]">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{year}</h2>
       <nav className="flex flex-row flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
         {monthKeys.map((monthKey) => {
@@ -554,7 +550,7 @@ function MonthPicker({
                 'rounded-md px-3 py-2 text-sm font-medium transition-colors text-left',
                 isSelected
                   ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  : 'text-muted-foreground hover:bg-card hover:text-foreground',
                 isCurrentMonth && !isSelected && 'ring-1 ring-primary/30'
               )}
             >
@@ -583,7 +579,7 @@ function WeekSelector({
   onNext: () => void;
 }) {
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-2 rounded-xl border border-border/60 bg-card/50 p-3 lg:w-[160px] lg:max-w-[160px]">
+    <aside className="flex w-full shrink-0 flex-col gap-2 rounded-xl border border-border bg-muted p-3 lg:w-[160px] lg:max-w-[160px]">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Weeks</h2>
       <nav className="flex flex-col gap-1">
         {weeks.map(({ weekIndex, weekStartKey }) => {
@@ -597,8 +593,8 @@ function WeekSelector({
               className={cn(
                 'rounded-md px-3 py-2 text-left text-sm transition-colors',
                 isSelected
-                  ? 'bg-secondary font-medium text-secondary-foreground'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  ? 'bg-card font-medium text-foreground ring-1 ring-border'
+                  : 'text-muted-foreground hover:bg-card hover:text-foreground'
               )}
             >
               <span className="block text-xs font-semibold text-primary/80">Week {weekIndex + 1}</span>
@@ -660,7 +656,7 @@ function WeekGoalPanel({
     <div
       ref={setNodeRef}
       className={cn(
-        'flex min-h-[180px] flex-col gap-2 rounded-lg border border-dashed border-border/60 bg-muted/20 p-2',
+        'flex min-h-[180px] flex-col gap-2 rounded-lg border border-border bg-card p-2',
         isOver && 'border-primary/60 bg-primary/5'
       )}
     >
@@ -731,7 +727,7 @@ function DayRow({
         <span className="text-[11px] font-medium leading-tight text-foreground sm:text-xs">{dow}</span>
         <span
           className={cn(
-            'text-sm tabular-nums leading-tight text-muted-foreground sm:text-base',
+            'text-sm tabular-nums leading-tight text-foreground sm:text-base',
             isToday && 'font-semibold text-primary'
           )}
         >
@@ -741,7 +737,7 @@ function DayRow({
       <div
         ref={setNodeRef}
         className={cn(
-          'flex min-h-[52px] min-w-0 flex-1 flex-col gap-1.5 rounded-md border border-border/50 bg-muted/15 p-1.5',
+          'flex min-h-[52px] min-w-0 flex-1 flex-col gap-1.5 rounded-md border border-border bg-card p-1.5',
           isOver && 'ring-2 ring-primary/35'
         )}
       >
@@ -897,9 +893,9 @@ function SlotNoteEditor({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'flex min-w-0 max-w-full gap-1 rounded-lg border border-border/60 bg-card/90 p-1 shadow-sm',
+        'flex min-w-0 max-w-full gap-1 rounded-lg border border-border bg-card p-1 shadow-sm',
         isDragging && 'shadow-md',
-        !hasNote && 'border-dashed border-border/40 bg-transparent shadow-none'
+        !hasNote && 'border-dashed bg-transparent shadow-none'
       )}
     >
       {hasNote ? (
@@ -976,7 +972,7 @@ function NoteCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'flex min-w-0 max-w-full gap-1 rounded-lg border border-border/60 bg-card/90 p-1 shadow-sm',
+        'flex min-w-0 max-w-full gap-1 rounded-lg border border-border bg-card p-1 shadow-sm',
         isDragging && 'shadow-md'
       )}
     >

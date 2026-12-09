@@ -151,7 +151,7 @@ The Class Schedule view (`/class-schedule`) provides a recurring weekly timetabl
 
 ## Month board
 
-**Route:** `/month-board` (sidebar **Others** or direct URL).
+**Route:** `/month-board` (main sidebar, after Weekly Overview, or direct URL).
 
 Multi-month outline scoped by **month** and **week**: pick a month (Jan–Dec of the current year), choose one of 4–5 weeks in that month, then plan with a week goal column and Mon–Sun day rows. Month-board notes are stored separately. Each day row also shows a live, read-only overlay: main-calendar events and periods from `omega-calendar-data` (periods repeat on every day they cover), then Weekly Overview primary goals (`goalType: 'primary'`). Overlay chips are not copied into month-board storage and are not draggable. Calendar chips open `/calendar?view=monthly`. Primary-goal chips open `/weekly-overview`. Derived primary-goal calendar events are skipped here so they are not listed twice.
 

@@ -50,7 +50,7 @@ export const appHierarchy: AppMapNode[] = [
         label: 'Navigation',
         kind: 'shell',
         path: 'components/ui/Navigation.tsx',
-        editHint: 'Sidebar nav items; settings modal (theme, App Map). Flattened Daily Planner: Daily (`/class-schedule?showDailyTasks=true`), Week (`/?view=weekly`). Class Schedule has no nav entry; reach it with the Classes | Daily Tasks toggle on the Daily page. Last item is Others (Daily Log, Text Documents, 5-Year Visualizer, Meals, Study Tracker, Subjects, Month Board; omega-planner-nav-expanded).',
+        editHint: 'Sidebar nav items; settings modal (theme, App Map). Flattened Daily Planner: Daily (`/class-schedule?showDailyTasks=true`), Week (`/?view=weekly`). Class Schedule has no nav entry; reach it with the Classes | Daily Tasks toggle on the Daily page. Main list includes Month Board (`/month-board`) after Weekly Overview. Last item is Others (Daily Log, Text Documents, 5-Year Visualizer, Meals, Study Tracker, Subjects; omega-planner-nav-expanded).',
       },
       {
         id: 'shell-providers',
@@ -686,7 +686,7 @@ export const appHierarchy: AppMapNode[] = [
     id: 'month-board',
     label: 'Month Board',
     kind: 'area',
-    description: 'Sidebar Others group at /month-board. Month/week pickers with week goal + Mon–Sun day rows. Calendar events, periods, and primary Weekly Overview goals show on their day (read-only).',
+    description: 'Main sidebar nav at /month-board (after Weekly Overview). Month/week pickers with week goal + Mon–Sun day rows. Calendar events, periods, and primary Weekly Overview goals show on their day (read-only).',
     children: [
       {
         id: 'mb-route',

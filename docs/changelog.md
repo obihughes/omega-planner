@@ -1,3 +1,10 @@
+## 2026-12-09
+
+- **Month board: main nav and light contrast** (2026-12-09)
+  - Month Board moved from sidebar **Others** into the main nav, after Weekly Overview and before Todo. Route stays `/month-board`.
+  - Panels, the page canvas, and the sidebar use the darker muted surface. The title bar, day wells, week-goal slot, notes, selected week, and the active nav item use the lighter card surface, with full borders. The title bar is the page name only. Theme tokens are unchanged.
+  - **Files affected**: `components/ui/Navigation.tsx`, `components/month-board/MonthBoard.tsx`, `lib/appHierarchy.ts`, `docs/planner.md`, `docs/components.md`, `docs/structure.md`, `docs/README.md`, `docs/changelog.md`
+
 ## 2026-12-05
 
 - **Month board: main calendar events and periods** (2026-12-05)

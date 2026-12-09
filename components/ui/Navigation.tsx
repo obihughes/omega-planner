@@ -184,6 +184,14 @@ export function Navigation() {
       subViews: []
     },
     {
+      key: 'month-board',
+      href: '/month-board',
+      label: 'Month Board',
+      icon: LayoutGrid,
+      active: pathname === '/month-board',
+      subViews: []
+    },
+    {
       key: 'todo',
       href: '/todo',
       label: 'Todo',
@@ -236,13 +244,6 @@ export function Navigation() {
       icon: Layers,
       active: pathname === '/subjects',
     },
-    {
-      key: 'month-board',
-      href: '/month-board',
-      label: 'Month Board',
-      icon: LayoutGrid,
-      active: pathname === '/month-board',
-    },
   ];
   const othersExpanded = expandedNavItems.has('others');
   const othersHasActive = otherNavItems.some((item) => item.active);
@@ -250,11 +251,11 @@ export function Navigation() {
   return (
     <>
       <nav 
-        className="h-screen bg-card/98 backdrop-blur-md border-r border-border/40 fixed left-0 top-0 z-50 shadow-xl flex flex-col"
+        className="h-screen bg-muted border-r border-border fixed left-0 top-0 z-50 shadow-xl flex flex-col"
         style={{ width: isCollapsed ? collapsedWidth : sidebarWidth }}
       >
         {/* Settings Section */}
-        <div className={cn("border-b border-border/40 relative", dynamicSizes.mainPadding)}>
+        <div className={cn("border-b border-border relative", dynamicSizes.mainPadding)}>
           <div className="flex items-center justify-center">
             <button
               onClick={() => setShowSettingsModal(true)}
@@ -302,8 +303,8 @@ export function Navigation() {
                           dynamicSizes.mainPadding,
                           dynamicSizes.mainTextSize,
                           item.active
-                            ? "bg-muted text-foreground"
-                            : "text-muted-foreground hover:text-foreground hover:bg-secondary/80",
+                            ? "bg-card text-foreground"
+                            : "text-muted-foreground hover:text-foreground hover:bg-card",
                           !isCollapsed && item.subViews && item.subViews.length > 0 && "pr-8"
                         )}
                         title={isCollapsed ? item.label : undefined}
@@ -396,10 +397,10 @@ export function Navigation() {
                               isFlattenedGroup ? dynamicSizes.mainTextSize : dynamicSizes.subTextSize,
                               subView.active
                                 ? isFlattenedGroup
-                                  ? "bg-muted text-foreground"
+                                  ? "bg-card text-foreground"
                                   : "text-foreground font-medium"
                                 : isFlattenedGroup
-                                  ? "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                                  ? "text-muted-foreground hover:text-foreground hover:bg-card"
                                   : "text-muted-foreground hover:text-foreground"
                             )}
                             title={isCollapsed ? subView.label : undefined}
@@ -437,8 +438,8 @@ export function Navigation() {
                   dynamicSizes.mainPadding,
                   dynamicSizes.mainTextSize,
                   othersHasActive
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/80",
+                    ? "bg-card text-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-card",
                   !isCollapsed && "pr-8"
                 )}
                 title={isCollapsed ? "Others" : undefined}

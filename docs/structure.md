@@ -58,7 +58,7 @@ Additional feature routes in `/app` include:
 - `app/meals` — Meals page (meal names and ingredients); sidebar **Others** group, or `/meals`. Legacy `/recipes` redirects to `/meals`.
 - `app/study-tracker` — Study Planner (weekly view with day cards + tasks); sidebar **Others** group, `/study-tracker`, or Daily Log Study Tracker tab (also embeddable in Calendar weekly view)
 - `app/subjects` — Subjects page (subjects on the left, topics to cover with status + notes on the right); sidebar **Others** group or `/subjects`
-- `app/month-board` — Month board (month/week pickers, week goal + Mon–Sun rows, calendar events/periods and primary goals); sidebar **Others** group or `/month-board`
+- `app/month-board` — Month board (month/week pickers, week goal + Mon–Sun rows, calendar events/periods and primary goals); main sidebar nav (after Weekly Overview) or `/month-board`
 - App launch (`/`) — redirects to **Weekly Overview** (`/weekly-overview`); advanced planner week/month views remain at `/?view=weekly` and `/?view=monthly`
 - Daily Planner **Daily** view (`/class-schedule?showDailyTasks=true`) — ClassSchedule Daily Tasks mode; **Advanced** opens `/?view=monthly`
 - Daily Planner **Week** view (`/?view=weekly`) — sidebar **Daily Planner** group, under **Daily**. Class Schedule has no sidebar entry; use the **Classes | Daily Tasks** toggle on the Daily page
