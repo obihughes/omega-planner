@@ -1,3 +1,9 @@
+## 2026-12-10
+
+- **Month board: continuous day scroll** (2026-12-10)
+  - The day list on `/month-board` scrolls through weeks without swapping the page. The week selector, month picker, header, and week goal follow the day at the top. Choosing a month, week, or Prev/Next scrolls that week into view. More weeks load toward either end.
+  - **Files affected**: `components/month-board/MonthBoard.tsx`, `lib/appHierarchy.ts`, `docs/planner.md`, `docs/components.md`, `docs/structure.md`, `docs/README.md`, `docs/changelog.md`
+
 ## 2026-12-09
 
 - **Daily time bar fits the row** (2026-12-09)

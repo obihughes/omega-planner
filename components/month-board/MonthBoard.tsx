@@ -40,7 +40,13 @@ import {
   getWeeksInMonth,
   getYearMonthKeys,
 } from '@/utils/monthBoardDates';
-import { addDaysToDateKey, dateFromDateKey, getDateKey, getTodayDateKey } from '@/utils/dateUtils';
+import {
+  addDaysToDateKey,
+  dateFromDateKey,
+  getDateKey,
+  getTodayDateKey,
+  getWeekStartKeyFromDateKey,
+} from '@/utils/dateUtils';
 import { getContrastColor } from '@/utils/colorUtils';
 
 type MonthBoardCalendarItem = {
@@ -196,6 +202,75 @@ function formatDayParts(dateKey: string): { dow: string; dom: string } {
   return { dow: format(d, 'EEE'), dom: format(d, 'd') };
 }
 
+/** Weeks kept mounted above and below the open week. Scrolling adds more. */
+const WEEKS_BEFORE = 3;
+const WEEKS_AFTER = 8;
+const WEEK_CHUNK = 4;
+const MAX_WEEK_WINDOW = 36;
+const PREPEND_THRESHOLD_PX = 320;
+const APPEND_THRESHOLD_PX = 640;
+
+function shiftWeek(weekStartKey: string, weeks: number): string {
+  return addDaysToDateKey(weekStartKey, weeks * DAYS_PER_WEEK);
+}
+
+function buildWeekWindow(centerWeekStartKey: string): string[] {
+  const start = shiftWeek(centerWeekStartKey, -WEEKS_BEFORE);
+  const count = WEEKS_BEFORE + 1 + WEEKS_AFTER;
+  return Array.from({ length: count }, (_, index) => shiftWeek(start, index));
+}
+
+function ensureWeekWindow(keys: string[] | null, weekStartKey: string): string[] {
+  if (keys?.includes(weekStartKey)) return keys;
+  return buildWeekWindow(weekStartKey);
+}
+
+function prependWeeks(keys: string[]): string[] {
+  const extra = Array.from({ length: WEEK_CHUNK }, (_, index) =>
+    shiftWeek(keys[0], -(WEEK_CHUNK - index))
+  );
+  const next = extra.concat(keys);
+  return next.length <= MAX_WEEK_WINDOW ? next : next.slice(0, MAX_WEEK_WINDOW);
+}
+
+function appendWeeks(keys: string[]): string[] {
+  const last = keys[keys.length - 1];
+  const extra = Array.from({ length: WEEK_CHUNK }, (_, index) => shiftWeek(last, index + 1));
+  const next = keys.concat(extra);
+  return next.length <= MAX_WEEK_WINDOW ? next : next.slice(next.length - MAX_WEEK_WINDOW);
+}
+
+/** First day of this week that falls in the month, so a month jump doesn't land on the previous month. */
+function anchorDateForWeekInMonth(monthKey: string, weekStartKey: string): string {
+  for (let dayIndex = 0; dayIndex < DAYS_PER_WEEK; dayIndex++) {
+    const dateKey = addDaysToDateKey(weekStartKey, dayIndex);
+    if (dateKey.slice(0, 7) === monthKey) return dateKey;
+  }
+  return weekStartKey;
+}
+
+function topVisibleDateKey(scroller: HTMLElement): string | null {
+  const edge = scroller.getBoundingClientRect().top + 1;
+  const rows = scroller.querySelectorAll<HTMLElement>('[data-date-key]');
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    if (row.getBoundingClientRect().bottom > edge) {
+      return row.dataset.dateKey ?? null;
+    }
+  }
+  return null;
+}
+
+type ScrollAdjust = {
+  anchorKey: string;
+  oldScrollTop: number;
+  oldContentY: number;
+};
+
+function contentY(scroller: HTMLElement, node: HTMLElement): number {
+  return node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+}
+
 function syncYearFromMonth(draft: MonthBoardState, monthKey: string): void {
   const y = Number(monthKey.slice(0, 4));
   if (!Number.isNaN(y) && y !== draft.year) {
@@ -251,26 +326,45 @@ function appendNote(draft: MonthBoardState, target: MonthNoteTarget, note: Month
 
 export function MonthBoard() {
   const [state, setState] = useState<MonthBoardState | null>(null);
+  /** Monday keys currently mounted in the continuous day scroller. */
+  const [weekWindow, setWeekWindow] = useState<string[] | null>(null);
   /** View-only. Week goals stay in month-board storage either way. */
   const [showAllWeekGoals, setShowAllWeekGoals] = useState(false);
 
-  const selectedWeekDateKeys = useMemo(() => {
-    if (!state) return [];
-    return Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) =>
-      addDaysToDateKey(state.selectedWeekStartKey, dayIndex)
-    );
-  }, [state?.selectedWeekStartKey]);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const weekWindowRef = useRef<string[] | null>(null);
+  const pendingNavDateRef = useRef<string | null>(null);
+  const [navToken, setNavToken] = useState(0);
+  const ignoreScrollSyncRef = useRef(false);
+  const scrollSyncGenRef = useRef(0);
+  const edgeLockRef = useRef(false);
+  const scrollAdjustRef = useRef<ScrollAdjust | null>(null);
+  const handleScrollRef = useRef<() => void>(() => {});
+  weekWindowRef.current = weekWindow;
 
-  const { getGoalsForDate } = useWeeklyGoals(selectedWeekDateKeys);
+  const visibleDateKeys = useMemo(() => {
+    if (!weekWindow) return [];
+    return weekWindow.flatMap((weekStartKey) =>
+      Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => addDaysToDateKey(weekStartKey, dayIndex))
+    );
+  }, [weekWindow]);
+
+  const { getGoalsForDate } = useWeeklyGoals(visibleDateKeys);
   const { data: calendarData } = useCalendarData();
 
   const calendarByDate = useMemo(
-    () => calendarItemsForWeek(selectedWeekDateKeys, calendarData.events, calendarData.periods),
-    [selectedWeekDateKeys, calendarData.events, calendarData.periods]
+    () => calendarItemsForWeek(visibleDateKeys, calendarData.events, calendarData.periods),
+    [visibleDateKeys, calendarData.events, calendarData.periods]
   );
 
   useEffect(() => {
-    setState(MonthBoardStorage.load());
+    const loaded = MonthBoardStorage.load();
+    pendingNavDateRef.current = anchorDateForWeekInMonth(
+      loaded.selectedMonthKey,
+      loaded.selectedWeekStartKey
+    );
+    setWeekWindow(buildWeekWindow(loaded.selectedWeekStartKey));
+    setState(loaded);
   }, []);
 
   useEffect(() => {
@@ -305,56 +399,179 @@ export function MonthBoard() {
     return weeksInMonth.findIndex((w) => w.weekStartKey === state.selectedWeekStartKey);
   }, [state?.selectedWeekStartKey, weeksInMonth]);
 
-  const selectMonth = useCallback((monthKey: string) => {
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const focusWeek = useCallback((monthKey: string, weekStartKey: string) => {
+    pendingNavDateRef.current = anchorDateForWeekInMonth(monthKey, weekStartKey);
+    setNavToken((token) => token + 1);
+    setWeekWindow((prev) => ensureWeekWindow(prev, weekStartKey));
     setState((prev) => {
       if (!prev) return prev;
       const next = cloneState(prev);
       syncYearFromMonth(next, monthKey);
       next.selectedMonthKey = monthKey;
-      next.selectedWeekStartKey = getDefaultWeekStartKeyForMonth(monthKey);
-      ensureWeekInState(next, next.selectedWeekStartKey);
-      return next;
-    });
-  }, []);
-
-  const selectWeek = useCallback((weekStartKey: string) => {
-    setState((prev) => {
-      if (!prev) return prev;
-      const next = cloneState(prev);
       next.selectedWeekStartKey = weekStartKey;
       ensureWeekInState(next, weekStartKey);
       return next;
     });
   }, []);
+
+  const selectMonth = useCallback(
+    (monthKey: string) => {
+      focusWeek(monthKey, getDefaultWeekStartKeyForMonth(monthKey));
+    },
+    [focusWeek]
+  );
+
+  const selectWeek = useCallback(
+    (weekStartKey: string) => {
+      const monthKey = stateRef.current?.selectedMonthKey;
+      if (!monthKey) return;
+      focusWeek(monthKey, weekStartKey);
+    },
+    [focusWeek]
+  );
 
   const goPreviousWeek = useCallback(() => {
+    const prev = stateRef.current;
+    if (!prev) return;
+    const { monthKey, weekStartKey } = getPreviousWeek(prev.selectedMonthKey, prev.selectedWeekStartKey);
+    focusWeek(monthKey, weekStartKey);
+  }, [focusWeek]);
+
+  const goNextWeek = useCallback(() => {
+    const prev = stateRef.current;
+    if (!prev) return;
+    const { monthKey, weekStartKey } = getNextWeek(prev.selectedMonthKey, prev.selectedWeekStartKey);
+    focusWeek(monthKey, weekStartKey);
+  }, [focusWeek]);
+
+  const applyVisibleDate = useCallback((dateKey: string) => {
+    const weekStartKey = getWeekStartKeyFromDateKey(dateKey);
+    const monthKey = dateKey.slice(0, 7);
     setState((prev) => {
       if (!prev) return prev;
-      const { monthKey, weekStartKey } = getPreviousWeek(
-        prev.selectedMonthKey,
-        prev.selectedWeekStartKey
-      );
-      const next = cloneState(prev);
-      syncYearFromMonth(next, monthKey);
-      next.selectedMonthKey = monthKey;
-      next.selectedWeekStartKey = weekStartKey;
-      ensureWeekInState(next, weekStartKey);
-      return next;
+      if (prev.selectedWeekStartKey === weekStartKey && prev.selectedMonthKey === monthKey) return prev;
+      const year = Number(monthKey.slice(0, 4));
+      const nextYear = !Number.isNaN(year) && year !== prev.year ? year : prev.year;
+      if (!prev.weeks[weekStartKey]) {
+        const next = cloneState(prev);
+        syncYearFromMonth(next, monthKey);
+        next.selectedMonthKey = monthKey;
+        next.selectedWeekStartKey = weekStartKey;
+        ensureWeekInState(next, weekStartKey);
+        return next;
+      }
+      if (nextYear === prev.year) {
+        return { ...prev, selectedMonthKey: monthKey, selectedWeekStartKey: weekStartKey };
+      }
+      return {
+        ...prev,
+        year: nextYear,
+        selectedMonthKey: monthKey,
+        selectedWeekStartKey: weekStartKey,
+      };
     });
   }, []);
 
-  const goNextWeek = useCallback(() => {
-    setState((prev) => {
-      if (!prev) return prev;
-      const { monthKey, weekStartKey } = getNextWeek(prev.selectedMonthKey, prev.selectedWeekStartKey);
-      const next = cloneState(prev);
-      syncYearFromMonth(next, monthKey);
-      next.selectedMonthKey = monthKey;
-      next.selectedWeekStartKey = weekStartKey;
-      ensureWeekInState(next, weekStartKey);
-      return next;
-    });
-  }, []);
+  handleScrollRef.current = () => {
+    const el = scrollerRef.current;
+    if (!el || showAllWeekGoals) return;
+
+    if (!ignoreScrollSyncRef.current) {
+      const dateKey = topVisibleDateKey(el);
+      if (dateKey) applyVisibleDate(dateKey);
+    }
+
+    if (edgeLockRef.current) return;
+    const keys = weekWindowRef.current;
+    if (!keys?.length) return;
+    const overflow = el.scrollHeight - el.clientHeight;
+    if (overflow <= 0) return;
+
+    if (el.scrollTop < PREPEND_THRESHOLD_PX) {
+      const anchor = el.querySelector<HTMLElement>(`[data-week-anchor="${keys[0]}"]`);
+      const oldScrollTop = el.scrollTop;
+      scrollAdjustRef.current = {
+        anchorKey: keys[0],
+        oldScrollTop,
+        oldContentY: anchor ? contentY(el, anchor) : 0,
+      };
+      edgeLockRef.current = true;
+      setWeekWindow(prependWeeks(keys));
+      return;
+    }
+
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < APPEND_THRESHOLD_PX) {
+      const next = appendWeeks(keys);
+      if (next[0] !== keys[0]) {
+        const anchor = el.querySelector<HTMLElement>(`[data-week-anchor="${next[0]}"]`);
+        if (anchor) {
+          const oldScrollTop = el.scrollTop;
+          scrollAdjustRef.current = {
+            anchorKey: next[0],
+            oldScrollTop,
+            oldContentY: contentY(el, anchor),
+          };
+        }
+      }
+      edgeLockRef.current = true;
+      setWeekWindow(next);
+    }
+  };
+
+  useLayoutEffect(() => {
+    const adj = scrollAdjustRef.current;
+    const el = scrollerRef.current;
+    if (!adj || !el) {
+      if (!pendingNavDateRef.current) edgeLockRef.current = false;
+      return;
+    }
+    scrollAdjustRef.current = null;
+    const anchor = el.querySelector<HTMLElement>(`[data-week-anchor="${adj.anchorKey}"]`);
+    if (anchor) {
+      const newContentY = contentY(el, anchor);
+      el.scrollTop = newContentY - adj.oldContentY + adj.oldScrollTop;
+    }
+    edgeLockRef.current = false;
+  }, [weekWindow]);
+
+  useLayoutEffect(() => {
+    const dateKey = pendingNavDateRef.current;
+    const el = scrollerRef.current;
+    if (!dateKey || !el || showAllWeekGoals) return;
+    const child = el.querySelector<HTMLElement>(`[data-date-key="${dateKey}"]`);
+    if (!child) return;
+    const generation = ++scrollSyncGenRef.current;
+    ignoreScrollSyncRef.current = true;
+    el.scrollTop += child.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    pendingNavDateRef.current = null;
+    window.setTimeout(() => {
+      if (scrollSyncGenRef.current !== generation) return;
+      ignoreScrollSyncRef.current = false;
+      handleScrollRef.current();
+    }, 0);
+  }, [weekWindow, showAllWeekGoals, navToken]);
+
+  useEffect(() => {
+    if (showAllWeekGoals) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    let timer = 0;
+    const onScroll = () => {
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+        handleScrollRef.current();
+      }, 32);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [showAllWeekGoals, weekWindow]);
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event;
@@ -490,7 +707,13 @@ export function MonthBoard() {
                     variant="outline"
                     size="sm"
                     className="shrink-0"
-                    onClick={() => setShowAllWeekGoals(false)}
+                    onClick={() => {
+                      pendingNavDateRef.current = anchorDateForWeekInMonth(
+                        state.selectedMonthKey,
+                        state.selectedWeekStartKey
+                      );
+                      setShowAllWeekGoals(false);
+                    }}
                   >
                     This week
                   </Button>
@@ -500,7 +723,7 @@ export function MonthBoard() {
                   state={state}
                   selectedWeekStartKey={state.selectedWeekStartKey}
                   onOpenWeek={(weekStartKey) => {
-                    selectWeek(weekStartKey);
+                    focusWeek(state.selectedMonthKey, weekStartKey);
                     setShowAllWeekGoals(false);
                   }}
                   onDelete={deleteNote}
@@ -529,10 +752,11 @@ export function MonthBoard() {
                   </Button>
                 </div>
 
-                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 md:flex-row md:items-stretch md:p-4">
-                  <div className="md:w-[min(100%,330px)] shrink-0">
+                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 md:flex-row md:items-stretch md:p-4">
+                  <div className="max-h-[38vh] shrink-0 overflow-y-auto md:max-h-none md:w-[min(100%,330px)] md:self-stretch">
                     <p className="mb-1 text-xs font-medium text-muted-foreground">Week goal</p>
                     <WeekGoalPanel
+                      key={weekStartKey}
                       weekStartKey={weekStartKey}
                       notes={currentWeek.weekNotes}
                       onDelete={(id) => deleteNote({ kind: 'week', weekStartKey }, id)}
@@ -541,33 +765,59 @@ export function MonthBoard() {
                     />
                   </div>
 
-                  <div className="min-w-0 flex-1 space-y-2">
-                    {Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => {
-                      const dateKey = addDaysToDateKey(weekStartKey, dayIndex);
-                      const { dow, dom } = formatDayParts(dateKey);
-                      const isToday = dateKey === getTodayDateKey();
-                      const primaryGoals = getGoalsForDate(dateKey).filter(
-                        (goal) => goal.goalType === 'primary' && goal.title.trim()
-                      );
+                  <div
+                    ref={scrollerRef}
+                    className="min-h-0 min-w-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+                  >
+                    {(weekWindow ?? [weekStartKey]).map((rowWeekStartKey) => {
+                      const rowWeek = getWeekSlot(state, rowWeekStartKey);
                       return (
-                        <DayRow
-                          key={dateKey}
-                          weekStartKey={weekStartKey}
-                          dayIndex={dayIndex}
-                          dow={dow}
-                          dom={dom}
-                          isToday={isToday}
-                          calendarItems={calendarByDate.get(dateKey) ?? []}
-                          primaryGoals={primaryGoals}
-                          notes={currentWeek.days[dayIndex] ?? []}
-                          onDelete={(id) => deleteNote({ kind: 'day', weekStartKey, dayIndex }, id)}
-                          onTextChange={(id, text) =>
-                            updateNoteText({ kind: 'day', weekStartKey, dayIndex }, id, text)
-                          }
-                          onUpsertInline={(noteId, text) =>
-                            upsertDayInlineNote(weekStartKey, dayIndex, noteId, text)
-                          }
-                        />
+                        <section key={rowWeekStartKey} className="space-y-2 pb-3">
+                          <div
+                            data-week-anchor={rowWeekStartKey}
+                            className={cn(
+                              'px-1 pt-1 text-[11px] font-semibold uppercase tracking-wide',
+                              rowWeekStartKey === weekStartKey ? 'text-primary' : 'text-muted-foreground'
+                            )}
+                          >
+                            {formatWeekRangeLabel(rowWeekStartKey)}
+                          </div>
+                          {Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => {
+                            const dateKey = addDaysToDateKey(rowWeekStartKey, dayIndex);
+                            const { dow, dom } = formatDayParts(dateKey);
+                            const isToday = dateKey === getTodayDateKey();
+                            const primaryGoals = getGoalsForDate(dateKey).filter(
+                              (goal) => goal.goalType === 'primary' && goal.title.trim()
+                            );
+                            return (
+                              <DayRow
+                                key={dateKey}
+                                dateKey={dateKey}
+                                weekStartKey={rowWeekStartKey}
+                                dayIndex={dayIndex}
+                                dow={dow}
+                                dom={dom}
+                                isToday={isToday}
+                                calendarItems={calendarByDate.get(dateKey) ?? []}
+                                primaryGoals={primaryGoals}
+                                notes={rowWeek.days[dayIndex] ?? []}
+                                onDelete={(id) =>
+                                  deleteNote({ kind: 'day', weekStartKey: rowWeekStartKey, dayIndex }, id)
+                                }
+                                onTextChange={(id, text) =>
+                                  updateNoteText(
+                                    { kind: 'day', weekStartKey: rowWeekStartKey, dayIndex },
+                                    id,
+                                    text
+                                  )
+                                }
+                                onUpsertInline={(noteId, text) =>
+                                  upsertDayInlineNote(rowWeekStartKey, dayIndex, noteId, text)
+                                }
+                              />
+                            );
+                          })}
+                        </section>
                       );
                     })}
                   </div>
@@ -840,6 +1090,7 @@ function WeekGoalPanel({
 }
 
 function DayRow({
+  dateKey,
   weekStartKey,
   dayIndex,
   dow,
@@ -852,6 +1103,7 @@ function DayRow({
   onTextChange,
   onUpsertInline,
 }: {
+  dateKey: string;
   weekStartKey: string;
   dayIndex: number;
   dow: string;
@@ -871,6 +1123,7 @@ function DayRow({
 
   return (
     <div
+      data-date-key={dateKey}
       className={cn(
         'flex gap-2 rounded-lg border border-transparent py-1 pl-1 pr-2 transition-colors',
         isToday && 'border-primary/20 bg-primary/5'

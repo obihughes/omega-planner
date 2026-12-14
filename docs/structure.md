@@ -30,7 +30,7 @@ Current notable feature folders include:
 - `components/study-tracker` – Study Planner (weekly day cards with tasks, monthly calendar with subject filter)
 - `components/subjects` – Subjects page (two-column: subjects list + topics with status and notes; separate from Study Tracker)
 - `components/goal-hierarchy` – Weekly Overview UI (collapsible month + week goal summaries; unified week panel with folder-style Week 1–5 tabs, dynamic week nav label, Open Notes; day grid is three 7-column rows — selected week Mon–Sun + next week + two weeks ahead; daily goals use shared Weekly Goals storage and `WeeklyGoalsDayColumn`)
-- `components/month-board` – Month board (month/week pickers, single-week view with week goal + Mon–Sun rows, All week goals overview for the selected month, read-only calendar events/periods and Weekly Overview primary goals on each day)
+- `components/month-board` – Month board (month/week pickers, continuous day scroller with week goal following the top day, All week goals overview for the selected month, read-only calendar events/periods and Weekly Overview primary goals on each day)
 - `components/todo` – Minimal standalone todo checklist with expandable per-item notes and drag-to-reorder active items
 - `components/dailyLog` – Daily log (one entry per day; weekly, day-of-week, and logged-days list views, plus a Study Tracker tab)
 - `components/ui` – Shared UI primitives (layout, inputs, tabs, etc.)
@@ -58,7 +58,7 @@ Additional feature routes in `/app` include:
 - `app/meals` — Meals page (meal names and ingredients); sidebar **Others** group, or `/meals`. Legacy `/recipes` redirects to `/meals`.
 - `app/study-tracker` — Study Planner (weekly view with day cards + tasks); sidebar **Others** group, `/study-tracker`, or Daily Log Study Tracker tab (also embeddable in Calendar weekly view)
 - `app/subjects` — Subjects page (subjects on the left, topics to cover with status + notes on the right); sidebar **Others** group or `/subjects`
-- `app/month-board` — Month board (month/week pickers, week goal + Mon–Sun rows, All week goals overview, calendar events/periods and primary goals); main sidebar nav (after Weekly Overview) or `/month-board`
+- `app/month-board` — Month board (month/week pickers, continuous day scroller, week goal, All week goals overview, calendar events/periods and primary goals); main sidebar nav (after Weekly Overview) or `/month-board`
 - App launch (`/`) — redirects to **Weekly Overview** (`/weekly-overview`); advanced planner week/month views remain at `/?view=weekly` and `/?view=monthly`
 - Daily Planner **Daily** view (`/class-schedule?showDailyTasks=true`) — ClassSchedule Daily Tasks mode; **Advanced** opens `/?view=monthly`
 - Daily Planner **Week** view (`/?view=weekly`) — sidebar **Daily Planner** group, under **Daily**. Class Schedule has no sidebar entry; use the **Classes | Daily Tasks** toggle on the Daily page

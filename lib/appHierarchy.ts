@@ -686,7 +686,7 @@ export const appHierarchy: AppMapNode[] = [
     id: 'month-board',
     label: 'Month Board',
     kind: 'area',
-    description: 'Main sidebar nav at /month-board (after Weekly Overview). Month/week pickers with week goal + Mon–Sun day rows, and an All week goals view for the selected month. Calendar events, periods, and primary Weekly Overview goals show on their day (read-only).',
+    description: 'Main sidebar nav at /month-board (after Weekly Overview). Month/week pickers with a week goal and a continuous Mon–Sun day scroller (week and month follow the top day), and an All week goals view for the selected month. Calendar events, periods, and primary Weekly Overview goals show on their day (read-only).',
     children: [
       {
         id: 'mb-route',
@@ -704,7 +704,7 @@ export const appHierarchy: AppMapNode[] = [
         label: 'MonthBoard',
         kind: 'component',
         path: 'components/month-board/MonthBoard.tsx',
-        editHint: 'Month/week pickers + single-week view; All week goals stacks that month’s week goals (view state only). Week goal + Mon–Sun day rows, DnD notes. Calendar events/periods (useCalendarData, raw store) and primary goals (useWeeklyGoals) are read-only overlays, not stored in month board notes.',
+        editHint: 'Month/week pickers + continuous day scroller (top visible day sets the week and month; pickers scroll that day to the top). All week goals stacks that month’s week goals (view state only). Week goal follows the active week. DnD notes. Calendar events/periods (useCalendarData, raw store) and primary goals (useWeeklyGoals, for every mounted week) are read-only overlays, not stored in month board notes.',
       },
       {
         id: 'mb-storage',
